@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloompot – tudd előre, mennyi pénzed lesz</title>
+<meta name="description" content="Bloompot: pénzügyi előrejelzés, közös háztartás, perselyek, teendők és bevásárlólista egy Android appban.">
+<meta property="og:title" content="Bloompot">
+<meta property="og:description" content="Tudd előre, mennyi pénzed lesz a hónap végén.">
+<meta property="og:image" content="img/logo.png">
+<link rel="icon" href="img/favicon.png">
+<style>
+  :root {
+    --navy: #12306B; --blue: #1F5FE0; --blue-soft: #E4ECFF; --bg: #F6F8FD; --card: #FFFFFF;
+    --text: #1B2333; --muted: #5B6576; --green: #2E7D32; --gold: #F5B500; --radius: 20px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); line-height: 1.55; }
+  a { color: var(--blue); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Fejléc a nyelvválasztóval */
+  header { position: sticky; top: 0; z-index: 10; background: rgba(246,248,253,.92); backdrop-filter: blur(10px); border-bottom: 1px solid #E3E8F2; }
+  .bar { display: flex; align-items: center; gap: 12px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .brand img { width: 36px; height: 36px; }
+  .brand b { font-size: 24px; letter-spacing: -.5px; color: var(--navy); }
+  .brand b span { color: var(--blue); }
+  nav.links { display: flex; gap: 18px; margin-left: 18px; }
+  nav.links a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 15px; }
+  nav.links a:hover { color: var(--blue); }
+  .lang { margin-left: auto; display: flex; background: #fff; border: 1.5px solid #D5DDEC; border-radius: 999px; padding: 3px; gap: 2px; }
+  .lang button { white-space: nowrap; border: 0; background: transparent; padding: 7px 12px; border-radius: 999px; font: 600 14px system-ui, sans-serif; color: var(--muted); cursor: pointer; }
+  .lang button.on { background: var(--blue); color: #fff; }
+  @media (max-width: 760px) { nav.links { display: none; } .lang button { padding: 6px 8px; font-size: 13px; } .brand b { font-size: 21px; } }
+
+  /* Nyitórész */
+  .hero { padding: 56px 0 40px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; }
+  .hero h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.1; margin: 0 0 16px; color: var(--navy); letter-spacing: -1px; }
+  .hero p.lead { font-size: 19px; color: var(--muted); margin: 0 0 26px; }
+  .cta { display: inline-flex; align-items: center; gap: 10px; background: var(--blue); color: #fff; text-decoration: none; font-weight: 700; font-size: 18px; padding: 16px 26px; border-radius: 16px; box-shadow: 0 8px 24px rgba(31,95,224,.28); }
+  .cta:hover { filter: brightness(1.07); }
+  .cta svg { width: 22px; height: 22px; }
+  .sub { margin-top: 12px; color: var(--muted); font-size: 14px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .badge { background: #fff; border: 1px solid #E0E6F1; border-radius: 999px; padding: 6px 12px; font-size: 14px; color: var(--muted); }
+  .phone { justify-self: center; width: min(320px, 80vw); border-radius: 36px; padding: 10px; background: #0E1A33; box-shadow: 0 30px 60px rgba(18,48,107,.25); }
+  .phone img { display: block; width: 100%; border-radius: 28px; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; text-align: center; padding-top: 36px; } .badges { justify-content: center; } }
+
+  section { padding: 56px 0; }
+  h2 { font-size: clamp(26px, 3.5vw, 36px); color: var(--navy); margin: 0 0 10px; letter-spacing: -.5px; }
+  .intro { color: var(--muted); font-size: 17px; margin: 0 0 30px; max-width: 680px; }
+
+  /* Funkciók */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 22px; border: 1px solid #E6EBF4; }
+  .card .ic { font-size: 30px; }
+  .card h3 { margin: 10px 0 6px; font-size: 18px; color: var(--navy); }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  /* Képernyőképek */
+  .shots { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 4px 22px; }
+  .shot { flex: 0 0 auto; width: 230px; scroll-snap-align: start; text-align: center; }
+  .shot .frame { border-radius: 26px; padding: 7px; background: #0E1A33; box-shadow: 0 14px 30px rgba(18,48,107,.18); }
+  .shot img { display: block; width: 100%; border-radius: 20px; }
+  .shot span { display: block; margin-top: 10px; font-weight: 600; color: var(--navy); font-size: 15px; }
+
+  /* Extrák */
+  .extras { background: linear-gradient(135deg, #12306B, #1F5FE0); color: #fff; border-radius: 28px; padding: 36px; }
+  .extras h2 { color: #fff; }
+  .extras .intro { color: #DCE6FF; }
+  .extras .card { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); }
+  .extras .card h3 { color: #fff; }
+  .extras .card p { color: #DCE6FF; }
+
+  /* Telepítés */
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  ol.steps li { counter-increment: s; background: #fff; border: 1px solid #E6EBF4; border-radius: 16px; padding: 16px 18px 16px 64px; position: relative; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 18px; top: 14px; width: 32px; height: 32px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); font-weight: 800; display: grid; place-items: center; }
+  ol.steps b { color: var(--navy); }
+
+  /* Adatkezelés */
+  .privacy { background: #fff; border: 1px solid #E6EBF4; border-radius: var(--radius); padding: 28px; }
+  .privacy h3 { color: var(--navy); margin: 18px 0 6px; font-size: 17px; }
+  .privacy p, .privacy li { color: var(--muted); font-size: 15px; }
+
+  footer { padding: 34px 0 50px; color: var(--muted); font-size: 14px; text-align: center; }
+  footer .dl { margin-bottom: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top"><img src="img/logo.png" alt=""><b>bloom<span>pot</span></b></a>
+    <nav class="links">
+      <a href="#features" data-i="nav_features"></a>
+      <a href="#screens" data-i="nav_screens"></a>
+      <a href="#install" data-i="nav_install"></a>
+      <a href="#privacy" data-i="nav_privacy"></a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button data-l="hu">🇭🇺 HU</button><button data-l="en">🇬🇧 EN</button><button data-l="de">🇩🇪 DE</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <h1 data-i="hero_title"></h1>
+      <p class="lead" data-i="hero_lead"></p>
+      <a class="cta" href="https://github.com/zsoltvir4gh-lang/bloompot-releases/releases/latest/download/Bloompot.apk">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 1.4-1.4L11 13.6V4a1 1 0 0 1 1-1Zm-7 16h14a1 1 0 1 1 0 2H5a1 1 0 1 1 0-2Z"/></svg>
+        <span data-i="download"></span>
+      </a>
+      <div class="sub"><span data-i="download_sub"></span> <span id="ver"></span></div>
+      <div class="badges">
+        <span class="badge" data-i="b_free"></span><span class="badge" data-i="b_noads"></span>
+        <span class="badge" data-i="b_lang"></span><span class="badge" data-i="b_update"></span>
+      </div>
+    </div>
+    <div class="phone"><img src="img/calendar.webp" alt="Bloompot"></div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2 data-i="f_title"></h2>
+      <p class="intro" data-i="f_intro"></p>
+      <div class="grid">
+        <div class="card"><div class="ic">📅</div><h3 data-i="f1_t"></h3><p data-i="f1_d"></p></div>
+        <div class="card"><div class="ic">📈</div><h3 data-i="f2_t"></h3><p data-i="f2_d"></p></div>
+        <div class="card"><div class="ic">🏠</div><h3 data-i="f3_t"></h3><p data-i="f3_d"></p></div>
+        <div class="card"><div class="ic">🐷</div><h3 data-i="f4_t"></h3><p data-i="f4_d"></p></div>
+        <div class="card"><div class="ic">✅</div><h3 data-i="f5_t"></h3><p data-i="f5_d"></p></div>
+        <div class="card"><div class="ic">🗺️</div><h3 data-i="f6_t"></h3><p data-i="f6_d"></p></div>
+        <div class="card"><div class="ic">📥</div><h3 data-i="f7_t"></h3><p data-i="f7_d"></p></div>
+        <div class="card"><div class="ic">🔔</div><h3 data-i="f8_t"></h3><p data-i="f8_d"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <div class="wrap">
+      <h2 data-i="s_title"></h2>
+      <p class="intro" data-i="s_intro"></p>
+      <div class="shots">
+        <div class="shot"><div class="frame"><img loading="lazy" src="img/calendar.webp" alt=""></div><span data-i="s1"></span></div>
+        <div class="shot"><div class="frame"><img loading="lazy" src="img/forecast.webp" alt=""></div><span data-i="s2"></span></div>
+        <div class="shot"><div class="frame"><img loading="lazy" src="img/categories.webp" alt=""></div><span data-i="s3"></span></div>
+        <div class="shot"><div class="frame"><img loading="lazy" src="img/savings.webp" alt=""></div><span data-i="s4"></span></div>
+        <div class="shot"><div class="frame"><img loading="lazy" src="img/tasks.webp" alt=""></div><span data-i="s5"></span></div>
+        <div class="shot"><div class="frame"><img loading="lazy" src="img/shopping.webp" alt=""></div><span data-i="s6"></span></div>
+        <div class="shot"><div class="frame"><img loading="lazy" src="img/household.webp" alt=""></div><span data-i="s7"></span></div>
+        <div class="shot"><div class="frame"><img loading="lazy" src="img/map.webp" alt=""></div><span data-i="s8"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="extras">
+        <h2 data-i="x_title"></h2>
+        <p class="intro" data-i="x_intro"></p>
+        <div class="grid">
+          <div class="card"><div class="ic">💳</div><h3 data-i="x1_t"></h3><p data-i="x1_d"></p></div>
+          <div class="card"><div class="ic">🏢</div><h3 data-i="x2_t"></h3><p data-i="x2_d"></p></div>
+          <div class="card"><div class="ic">📍</div><h3 data-i="x3_t"></h3><p data-i="x3_d"></p></div>
+          <div class="card"><div class="ic">🧪</div><h3 data-i="x4_t"></h3><p data-i="x4_d"></p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2 data-i="i_title"></h2>
+      <p class="intro" data-i="i_intro"></p>
+      <ol class="steps">
+        <li data-i="i1"></li><li data-i="i2"></li><li data-i="i3"></li><li data-i="i4"></li><li data-i="i5"></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <h2 data-i="p_title"></h2>
+      <div class="privacy">
+        <p data-i="p_intro"></p>
+        <h3 data-i="p1_t"></h3><p data-i="p1"></p>
+        <h3 data-i="p2_t"></h3><p data-i="p2"></p>
+        <h3 data-i="p3_t"></h3><p data-i="p3"></p>
+        <h3 data-i="p4_t"></h3><p data-i="p4"></p>
+        <h3 data-i="p5_t"></h3><p data-i="p5"></p>
+        <h3 data-i="p6_t"></h3><p data-i="p6"></p>
+        <p class="sub" data-i="p_date"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="dl"><a class="cta" href="https://github.com/zsoltvir4gh-lang/bloompot-releases/releases/latest/download/Bloompot.apk"><span data-i="download"></span></a></div>
+    <div><span data-i="contact"></span> <a href="mailto:zsolt.vir4gh@gmail.com">zsolt.vir4gh@gmail.com</a></div>
+    <div style="margin-top:6px">© 2026 Bloompot</div>
+  </div>
+</footer>
+
+<script>
+const T = {
+hu: {
+  title: "Bloompot – tudd előre, mennyi pénzed lesz",
+  nav_features: "Funkciók", nav_screens: "Képek", nav_install: "Telepítés", nav_privacy: "Adatkezelés",
+  hero_title: "Tudd előre, mennyi pénzed lesz a hónap végén.",
+  hero_lead: "A Bloompot naptárban mutatja a bevételeidet és kiadásaidat, előre kiszámolja az egyenlegedet, és a családdal közösen is használható: közös kassza, perselyek, teendők és bevásárlólista egy helyen.",
+  download: "Letöltés Androidra", download_sub: "Ingyenes · APK ·", b_free: "💸 Ingyenes", b_noads: "🚫 Reklám nélkül", b_lang: "🌍 Magyar · English · Deutsch", b_update: "🔄 Magától frissül",
+  f_title: "Minden, ami a pénzügyeidhez kell", f_intro: "Egyszerűen kezdheted: add meg az egyenleged, a fizetésed és a lakbéred – a Bloompot a többit kiszámolja.",
+  f1_t: "Naptár és előrejelzés", f1_d: "Minden nap látod, mennyi pénzed lesz – az ismétlődő tételekkel (fizetés, lakbér, előfizetések) együtt, hónapokra előre.",
+  f2_t: "Kimutatás", f2_d: "Előrejelző grafikon 30–180 napra, és kategóriák szerinti bontás havi és éves nézetben, összehasonlítással.",
+  f3_t: "Közös háztartás", f3_d: "Párod és családod is csatlakozhat: közös egyenleg és naptár, tagonként állítható jogokkal. A gyerek láthatja a teendőit, a pénzügyeket nem.",
+  f4_t: "Perselyek", f4_d: "Tegyél félre pénzt célokra (nyaralás, vésztartalék), célösszeggel és ütemezett betevéssel.",
+  f5_t: "Teendők és bevásárlás", f5_d: "Közös teendők színes cetliken, emlékeztetővel, és bevásárlólista, amit mindenki egyszerre pipálhat.",
+  f6_t: "Térkép", f6_d: "Lásd, hol vannak a családtagok, és kapj jelzést, ha valaki hazaér vagy megérkezik az iskolába.",
+  f7_t: "Bankkivonat-import", f7_d: "Töltsd be a bankod kivonatát (CSV vagy PDF), vagy hozd át a tételeket a Google Naptárból.",
+  f8_t: "Értesítések és widget", f8_d: "Szól a nagyobb számlák előtt és ha fogyna a pénz, a widget pedig a főképernyőn mutatja a napod.",
+  s_title: "Így néz ki", s_intro: "Néhány képernyő az appból (kitalált bemutató adatokkal).",
+  s1: "Naptár", s2: "Előrejelzés", s3: "Kategóriák", s4: "Perselyek", s5: "Teendők", s6: "Bevásárlás", s7: "Háztartás", s8: "Térkép",
+  x_title: "Extrák", x_intro: "Különleges funkciók, amelyeket az appban egy gombnyomással igényelhetsz (☰ menü > Extrák).",
+  x1_t: "Több számla", x1_d: "Egy második saját számla külön egyenleggel, átvezetéssel és „Együtt” nézettel.",
+  x2_t: "Céges tér", x2_d: "A magántól teljesen külön vezetett céges pénzügyek, meghívott tagokkal és jogosultságokkal.",
+  x3_t: "Mozgáskövetés", x3_d: "7 napos útvonal-előzmény és folyamatos helymegosztás bezárt app mellett is.",
+  x4_t: "Béta tesztelő", x4_d: "Elsőként kapod meg az újdonságokat, és kipróbálhatsz mindent az adataid másolatán.",
+  i_title: "Telepítés", i_intro: "A Bloompot jelenleg közvetlenül innen tölthető le (a Play Áruház hamarosan jön). Így telepítheted:",
+  i1: "<b>Töltsd le</b> a fenti gombbal a <b>Bloompot.apk</b> fájlt a telefonodon.",
+  i2: "Nyisd meg a letöltött fájlt (értesítésből vagy a Letöltések mappából).",
+  i3: "Ha a telefon kéri, <b>engedélyezd az ismeretlen forrásból történő telepítést</b> a böngésződnek vagy a fájlkezelőnek, majd lépj vissza.",
+  i4: "Nyomd meg a <b>Telepítés</b> gombot, aztán nyisd meg az appot, és jelentkezz be Google-fiókkal (opcionális, de így szinkronizál és megosztható).",
+  i5: "Kész! Az app <b>magától jelzi és telepíti a frissítéseket</b>, ezt az oldalt nem kell újra felkeresned.",
+  p_title: "Adatkezelési tájékoztató",
+  p_intro: "Röviden: az adataid a tieid. Nem árulunk adatot, nincs reklám, és bármikor törölheted a fiókod.",
+  p1_t: "Milyen adatokat tárol az app?", p1: "A bejelentkezéshez a Google-fiókod nevét, e-mail címét és profilképét; és amit te viszel fel: tételek, ütemezések, perselyek, teendők, bevásárlólisták, helyek. Bejelentkezés nélkül minden csak a telefonodon marad.",
+  p2_t: "Hol vannak az adatok?", p2: "Bejelentkezve a Google Firebase felhőjében, titkosított kapcsolaton át. A bankkivonat-fájlokat az app a telefonodon dolgozza fel, magukat a fájlokat nem tölti fel.",
+  p3_t: "Ki látja az adataimat?", p3: "Csak te – és ha háztartást hozol létre, a tagok azt, amihez jogot adsz nekik. A rejtett tételeket és a meg nem osztott számlákat senki más nem látja. A céges tér adatait csak a meghívott tagok látják.",
+  p4_t: "Helyadatok", p4: "Csak akkor, ha bekapcsolod a helymegosztást; ekkor a háztartás tagjai látják a helyzeted. Az útvonal-előzmény 7 nap után törlődik. Bármikor kikapcsolhatod.",
+  p5_t: "Statisztika és hibajelentés", p5: "Névtelen használati statisztikát (hány telepítés, megnyitás) és összeomlás-jelentést küldünk az app javítására. Ezek nem tartalmaznak pénzügyi adatot.",
+  p6_t: "Törlés és kapcsolat", p6: "A fiókodat és minden adatodat az appban törölheted (Profil > Fiók törlése), vagy írj nekünk, és töröljük. Kérdés esetén:",
+  p_date: "Hatályos: 2026. december 8.", contact: "Kapcsolat:",
+},
+en: {
+  title: "Bloompot – know in advance how much money you'll have",
+  nav_features: "Features", nav_screens: "Screens", nav_install: "Install", nav_privacy: "Privacy",
+  hero_title: "Know how much money you'll have at the end of the month.",
+  hero_lead: "Bloompot shows your income and spending on a calendar, forecasts your balance ahead, and works for the whole family: shared household, savings pots, to-dos and a shopping list in one place.",
+  download: "Download for Android", download_sub: "Free · APK ·", b_free: "💸 Free", b_noads: "🚫 No ads", b_lang: "🌍 Magyar · English · Deutsch", b_update: "🔄 Updates itself",
+  f_title: "Everything for your finances", f_intro: "Start simply: enter your balance, salary and rent – Bloompot works out the rest.",
+  f1_t: "Calendar and forecast", f1_d: "See how much money you'll have each day – including recurring items (salary, rent, subscriptions), months ahead.",
+  f2_t: "Insights", f2_d: "Forecast chart for 30–180 days and a category breakdown by month and year, with comparison.",
+  f3_t: "Shared household", f3_d: "Your partner and family can join: shared balance and calendar with per-member permissions. Kids can see their to-dos but not the finances.",
+  f4_t: "Savings pots", f4_d: "Put money aside for goals (holiday, emergency fund) with a target amount and scheduled deposits.",
+  f5_t: "To-dos and shopping", f5_d: "Shared to-dos on colourful sticky notes with reminders, and a shopping list everyone can tick at the same time.",
+  f6_t: "Map", f6_d: "See where family members are, and get notified when someone gets home or arrives at school.",
+  f7_t: "Statement import", f7_d: "Load your bank statement (CSV or PDF), or bring entries over from Google Calendar.",
+  f8_t: "Notifications and widget", f8_d: "Get a heads-up before bigger bills and when money runs low; the widget shows your day on the home screen.",
+  s_title: "How it looks", s_intro: "A few screens from the app (with made-up demo data).",
+  s1: "Calendar", s2: "Forecast", s3: "Categories", s4: "Savings", s5: "To-dos", s6: "Shopping", s7: "Household", s8: "Map",
+  x_title: "Extras", x_intro: "Special features you can request in the app with one tap (☰ menu > Extras).",
+  x1_t: "Multiple accounts", x1_d: "A second own account with its own balance, transfers and a “Together” view.",
+  x2_t: "Business space", x2_d: "Business finances kept fully apart from personal, with invited members and permissions.",
+  x3_t: "Location tracking", x3_d: "7-day route history and continuous location sharing even with the app closed.",
+  x4_t: "Beta tester", x4_d: "Get new features first and try anything on a copy of your data.",
+  i_title: "Installation", i_intro: "Bloompot is currently downloaded directly from here (Play Store coming soon). Here's how to install it:",
+  i1: "<b>Download</b> the <b>Bloompot.apk</b> file on your phone with the button above.",
+  i2: "Open the downloaded file (from the notification or your Downloads folder).",
+  i3: "If your phone asks, <b>allow installing from unknown sources</b> for your browser or file manager, then go back.",
+  i4: "Tap <b>Install</b>, open the app and sign in with Google (optional, but needed for sync and sharing).",
+  i5: "Done! The app <b>notifies you about updates and installs them itself</b> – no need to come back here.",
+  p_title: "Privacy policy",
+  p_intro: "In short: your data is yours. We don't sell data, there are no ads, and you can delete your account any time.",
+  p1_t: "What data does the app store?", p1: "For sign-in, your Google account name, email and profile photo; and what you enter: entries, schedules, savings pots, to-dos, shopping lists, places. Without signing in, everything stays on your phone.",
+  p2_t: "Where is the data?", p2: "When signed in, in Google Firebase over an encrypted connection. Bank statement files are processed on your phone; the files themselves are not uploaded.",
+  p3_t: "Who can see my data?", p3: "Only you – and if you create a household, its members see what you give them access to. Nobody else sees hidden entries or unshared accounts. Business space data is visible only to invited members.",
+  p4_t: "Location data", p4: "Only if you turn on location sharing; household members then see where you are. Route history is deleted after 7 days. You can turn it off any time.",
+  p5_t: "Statistics and crash reports", p5: "We collect anonymous usage statistics (installs, opens) and crash reports to improve the app. They contain no financial data.",
+  p6_t: "Deletion and contact", p6: "You can delete your account and all your data in the app (Profile > Delete account), or email us and we'll delete it. Questions:",
+  p_date: "Effective: 8 December 2026", contact: "Contact:",
+},
+de: {
+  title: "Bloompot – wisse im Voraus, wie viel Geld du haben wirst",
+  nav_features: "Funktionen", nav_screens: "Bilder", nav_install: "Installation", nav_privacy: "Datenschutz",
+  hero_title: "Wisse schon heute, wie viel Geld du am Monatsende hast.",
+  hero_lead: "Bloompot zeigt deine Einnahmen und Ausgaben im Kalender, berechnet deinen Kontostand im Voraus und funktioniert für die ganze Familie: gemeinsamer Haushalt, Spartöpfe, Aufgaben und Einkaufsliste an einem Ort.",
+  download: "Für Android herunterladen", download_sub: "Kostenlos · APK ·", b_free: "💸 Kostenlos", b_noads: "🚫 Ohne Werbung", b_lang: "🌍 Magyar · English · Deutsch", b_update: "🔄 Aktualisiert sich selbst",
+  f_title: "Alles für deine Finanzen", f_intro: "Einfach starten: Kontostand, Gehalt und Miete eingeben – Bloompot rechnet den Rest.",
+  f1_t: "Kalender und Prognose", f1_d: "Sieh für jeden Tag, wie viel Geld du haben wirst – mit wiederkehrenden Posten (Gehalt, Miete, Abos), Monate im Voraus.",
+  f2_t: "Auswertung", f2_d: "Prognosediagramm für 30–180 Tage und Aufteilung nach Kategorien pro Monat und Jahr, mit Vergleich.",
+  f3_t: "Gemeinsamer Haushalt", f3_d: "Partner und Familie können beitreten: gemeinsamer Kontostand und Kalender mit Rechten pro Mitglied. Kinder sehen ihre Aufgaben, aber nicht die Finanzen.",
+  f4_t: "Spartöpfe", f4_d: "Lege Geld für Ziele zurück (Urlaub, Notgroschen) – mit Zielbetrag und geplanten Einzahlungen.",
+  f5_t: "Aufgaben und Einkauf", f5_d: "Gemeinsame Aufgaben auf bunten Notizzetteln mit Erinnerung und eine Einkaufsliste, die alle gleichzeitig abhaken können.",
+  f6_t: "Karte", f6_d: "Sieh, wo deine Familie ist, und erhalte eine Nachricht, wenn jemand nach Hause oder in der Schule ankommt.",
+  f7_t: "Kontoauszug-Import", f7_d: "Lade deinen Kontoauszug (CSV oder PDF) oder übernimm Einträge aus dem Google Kalender.",
+  f8_t: "Benachrichtigungen und Widget", f8_d: "Hinweise vor größeren Rechnungen und wenn das Geld knapp wird; das Widget zeigt deinen Tag auf dem Startbildschirm.",
+  s_title: "So sieht es aus", s_intro: "Einige Bildschirme aus der App (mit erfundenen Demodaten).",
+  s1: "Kalender", s2: "Prognose", s3: "Kategorien", s4: "Spartöpfe", s5: "Aufgaben", s6: "Einkauf", s7: "Haushalt", s8: "Karte",
+  x_title: "Extras", x_intro: "Besondere Funktionen, die du in der App mit einem Tippen anfordern kannst (☰ Menü > Extras).",
+  x1_t: "Mehrere Konten", x1_d: "Ein zweites eigenes Konto mit eigenem Stand, Umbuchungen und der Ansicht „Zusammen“.",
+  x2_t: "Firmenbereich", x2_d: "Firmenfinanzen komplett getrennt von privat, mit eingeladenen Mitgliedern und Rechten.",
+  x3_t: "Standortverlauf", x3_d: "7-Tage-Routenverlauf und dauerhafte Standortfreigabe auch bei geschlossener App.",
+  x4_t: "Beta-Tester", x4_d: "Erhalte Neuigkeiten zuerst und probiere alles an einer Kopie deiner Daten aus.",
+  i_title: "Installation", i_intro: "Bloompot wird derzeit direkt hier heruntergeladen (der Play Store folgt bald). So installierst du es:",
+  i1: "<b>Lade</b> mit dem Button oben die Datei <b>Bloompot.apk</b> auf dein Handy herunter.",
+  i2: "Öffne die heruntergeladene Datei (aus der Benachrichtigung oder dem Download-Ordner).",
+  i3: "Wenn das Handy fragt, <b>erlaube die Installation aus unbekannten Quellen</b> für Browser oder Dateimanager und gehe zurück.",
+  i4: "Tippe auf <b>Installieren</b>, öffne die App und melde dich mit Google an (optional, aber nötig für Synchronisierung und Teilen).",
+  i5: "Fertig! Die App <b>meldet und installiert Updates selbst</b> – du musst diese Seite nicht erneut besuchen.",
+  p_title: "Datenschutzerklärung",
+  p_intro: "Kurz gesagt: Deine Daten gehören dir. Wir verkaufen keine Daten, es gibt keine Werbung, und du kannst dein Konto jederzeit löschen.",
+  p1_t: "Welche Daten speichert die App?", p1: "Für die Anmeldung Name, E-Mail und Profilbild deines Google-Kontos; dazu, was du eingibst: Einträge, Pläne, Spartöpfe, Aufgaben, Einkaufslisten, Orte. Ohne Anmeldung bleibt alles auf deinem Handy.",
+  p2_t: "Wo liegen die Daten?", p2: "Angemeldet in Google Firebase, über eine verschlüsselte Verbindung. Kontoauszugsdateien werden auf dem Handy verarbeitet; die Dateien selbst werden nicht hochgeladen.",
+  p3_t: "Wer sieht meine Daten?", p3: "Nur du – und wenn du einen Haushalt anlegst, sehen die Mitglieder das, wofür du ihnen Rechte gibst. Versteckte Einträge und nicht geteilte Konten sieht sonst niemand. Daten des Firmenbereichs sehen nur eingeladene Mitglieder.",
+  p4_t: "Standortdaten", p4: "Nur wenn du die Standortfreigabe einschaltest; dann sehen Haushaltsmitglieder, wo du bist. Der Routenverlauf wird nach 7 Tagen gelöscht. Du kannst es jederzeit abschalten.",
+  p5_t: "Statistik und Absturzberichte", p5: "Wir erfassen anonyme Nutzungsstatistiken (Installationen, Starts) und Absturzberichte, um die App zu verbessern. Sie enthalten keine Finanzdaten.",
+  p6_t: "Löschung und Kontakt", p6: "Du kannst dein Konto und alle Daten in der App löschen (Profil > Konto löschen) oder uns schreiben, dann löschen wir sie. Bei Fragen:",
+  p_date: "Gültig ab: 8. Dezember 2026", contact: "Kontakt:",
+}};
+
+function setLang(l) {
+  if (!T[l]) l = "en";
+  document.documentElement.lang = l;
+  document.title = T[l].title;
+  document.querySelectorAll("[data-i]").forEach(e => { const v = T[l][e.dataset.i]; if (v != null) e.innerHTML = v; });
+  document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+  try { localStorage.setItem("lang", l); } catch (e) {}
+  const u = new URL(location.href); u.searchParams.set("lang", l); history.replaceState(null, "", u);
+}
+document.querySelectorAll(".lang button").forEach(b => b.onclick = () => setLang(b.dataset.l));
+let start = new URLSearchParams(location.search).get("lang");
+try { start = start || localStorage.getItem("lang"); } catch (e) {}
+start = start || (navigator.language || "en").slice(0, 2);
+setLang(["hu", "en", "de"].includes(start) ? start : "en");
+
+// A legutóbbi élő verzió száma.
+fetch("https://api.github.com/repos/zsoltvir4gh-lang/bloompot-releases/releases/latest")
+  .then(r => r.ok ? r.json() : null)
+  .then(j => { if (j && j.tag_name) document.getElementById("ver").textContent = j.tag_name; })
+  .catch(() => {});
+</script>
+</body>
+</html>
